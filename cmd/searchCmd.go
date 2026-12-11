@@ -237,6 +237,9 @@ func processResponse(r *search.Response, flags SearchFlags, w io.Writer) error {
 }
 
 func processTab(results []map[string]json.RawMessage, w io.Writer) error {
+	if len(results) == 0 {
+		return fmt.Errorf("no results to process")
+	}
 
 	NumerOfESFilesRetrieved := len(results[0])
 
@@ -271,6 +274,7 @@ func unmarshalValues(results []map[string]json.RawMessage) []map[string][]string
 			var arr []string
 			if err := json.Unmarshal(v, &arr); err != nil {
 				rec[k] = []string{serde.DeserializingError(err).Error()}
+				continue
 			}
 
 			rec[k] = arr
