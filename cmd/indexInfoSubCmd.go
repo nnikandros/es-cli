@@ -14,7 +14,6 @@ import (
 	"github.com/spf13/cobra"
 )
 
-// :TODO add valid args function
 func infoIndexCmdFunc(es *elasticsearch.TypedClient) IndexSubCmd {
 	cmd := &cobra.Command{
 		Use:               "index",
