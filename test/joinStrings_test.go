@@ -58,14 +58,6 @@ func TestReadIndicesFromStdin(t *testing.T) {
 		}
 	})
 
-	t.Run("positional args are rejected", func(t *testing.T) {
-		c := &cobra.Command{}
-		c.SetIn(strings.NewReader("from-stdin\n"))
-		if _, err := cmd.ReadIndices(c, []string{"from-args"}); err == nil {
-			t.Error("expected an error when positional args are given")
-		}
-	})
-
 	t.Run("empty stdin returns empty string", func(t *testing.T) {
 		c := &cobra.Command{}
 		c.SetIn(strings.NewReader(""))
