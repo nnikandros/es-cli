@@ -2,18 +2,11 @@ package test
 
 import (
 	"escobra/cmd"
-	"fmt"
 	"reflect"
 	"testing"
 
 	"github.com/elastic/go-elasticsearch/v8/typedapi/types"
 )
-
-func hello(a ...int) {
-
-	fmt.Println(a)
-
-}
 
 func TestBuildFilterAndQuery(t *testing.T) {
 
