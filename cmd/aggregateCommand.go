@@ -54,7 +54,7 @@ func runAggregateCmdFunc(es *elasticsearch.TypedClient) RunEFunc {
 		field, _ := cmd.Flags().GetString("field")
 		buckets, _ := cmd.Flags().GetBool("buckets")
 
-		index, err := ReadIndicesFromStdin(cmd, args)
+		index, err := ReadIndices(cmd, args)
 		if err != nil {
 			return fmt.Errorf("at reading the index names %w", err)
 		}

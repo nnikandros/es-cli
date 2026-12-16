@@ -104,7 +104,7 @@ func runSearchCmdFunc(es *elasticsearch.TypedClient) RunEFunc {
 			return fmt.Errorf("at parsing flags %w", err)
 		}
 
-		indexName, err := ReadIndicesFromStdin(cmd, args)
+		indexName, err := ReadIndices(cmd, args)
 		if err != nil {
 			return fmt.Errorf("at reading the index names %w", err)
 		}

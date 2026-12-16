@@ -38,7 +38,7 @@ func runIndexInfoCmdFunc(es *elasticsearch.TypedClient) RunEFunc {
 	return func(cmd *cobra.Command, args []string) error {
 		all, _ := cmd.Flags().GetBool("all")
 
-		indexName, err := ReadIndicesFromStdin(cmd, args)
+		indexName, err := ReadIndices(cmd, args)
 		if err != nil {
 			return fmt.Errorf("at reading the index names %w", err)
 		}

@@ -70,7 +70,7 @@ func IndexCmdFunc(es *elasticsearch.TypedClient) IndexCmd {
 func runIndicesCmdFunc(es *elasticsearch.TypedClient) RunEFunc {
 	return func(cmd *cobra.Command, args []string) error {
 
-		index, err := ReadIndicesFromStdin(cmd, args)
+		index, err := ReadIndices(cmd, args)
 		if err != nil {
 			return fmt.Errorf("at reading the index names %w", err)
 		}

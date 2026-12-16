@@ -25,13 +25,12 @@ func Reverse[T any](v []T) []T {
 
 }
 
-// ReadIndicesFromStdin reads index names, one per line, from stdin and joins them with commas.
-// Indices are only accepted via stdin: positional args are rejected so that a name typed on the
-// command line is never silently ignored. It returns an empty string (and no error) when stdin
-// is an interactive terminal or empty.
-func ReadIndicesFromStdin(cmd *cobra.Command, args []string) (string, error) {
+/*
+Reads indices from the arguments or stdin
+*/
+func ReadIndices(cmd *cobra.Command, args []string) (string, error) {
 	if len(args) > 0 {
-		return "", fmt.Errorf("indices are read from stdin, positional args are not supported: %v", args)
+		return strings.Join(args, ","), nil
 	}
 
 	in := cmd.InOrStdin()

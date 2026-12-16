@@ -49,7 +49,7 @@ func TestReadIndicesFromStdin(t *testing.T) {
 	t.Run("reads one name per line, skipping blanks", func(t *testing.T) {
 		c := &cobra.Command{}
 		c.SetIn(strings.NewReader("idx-1\n\n  idx-2  \nidx-3\n"))
-		got, err := cmd.ReadIndicesFromStdin(c, nil)
+		got, err := cmd.ReadIndices(c, nil)
 		if err != nil {
 			t.Fatalf("unexpected error: %v", err)
 		}
@@ -61,7 +61,7 @@ func TestReadIndicesFromStdin(t *testing.T) {
 	t.Run("positional args are rejected", func(t *testing.T) {
 		c := &cobra.Command{}
 		c.SetIn(strings.NewReader("from-stdin\n"))
-		if _, err := cmd.ReadIndicesFromStdin(c, []string{"from-args"}); err == nil {
+		if _, err := cmd.ReadIndices(c, []string{"from-args"}); err == nil {
 			t.Error("expected an error when positional args are given")
 		}
 	})
@@ -69,7 +69,7 @@ func TestReadIndicesFromStdin(t *testing.T) {
 	t.Run("empty stdin returns empty string", func(t *testing.T) {
 		c := &cobra.Command{}
 		c.SetIn(strings.NewReader(""))
-		got, err := cmd.ReadIndicesFromStdin(c, nil)
+		got, err := cmd.ReadIndices(c, nil)
 		if err != nil || got != "" {
 			t.Errorf("got %q, %v", got, err)
 		}
@@ -78,7 +78,7 @@ func TestReadIndicesFromStdin(t *testing.T) {
 	t.Run("read error is returned", func(t *testing.T) {
 		c := &cobra.Command{}
 		c.SetIn(failingReader{})
-		if _, err := cmd.ReadIndicesFromStdin(c, nil); err == nil {
+		if _, err := cmd.ReadIndices(c, nil); err == nil {
 			t.Error("expected an error from a failing reader")
 		}
 	})
