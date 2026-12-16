@@ -2,6 +2,7 @@ package cmd
 
 import (
 	"bufio"
+	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
@@ -24,27 +25,42 @@ func Reverse[T any](v []T) []T {
 
 }
 
-func ParseArgsIntoString(cmd *cobra.Command, args []string) string {
+// ReadIndicesFromStdin reads index names, one per line, from stdin and joins them with commas.
+// Indices are only accepted via stdin: positional args are rejected so that a name typed on the
+// command line is never silently ignored. It returns an empty string (and no error) when stdin
+// is an interactive terminal or empty.
+func ReadIndicesFromStdin(cmd *cobra.Command, args []string) (string, error) {
 	if len(args) > 0 {
-		return strings.Join(args, ",")
+		return "", fmt.Errorf("indices are read from stdin, positional args are not supported: %v", args)
 	}
 
-	stat, err := os.Stdin.Stat()
-	if err != nil {
-		return ""
-	}
+	in := cmd.InOrStdin()
 
-	if (stat.Mode() & os.ModeCharDevice) != 0 {
-		return ""
+	if f, ok := in.(*os.File); ok {
+		stat, err := f.Stat()
+		if err != nil {
+			return "", fmt.Errorf("at checking stdin: %w", err)
+		}
+
+		// interactive terminal, nothing piped
+		if (stat.Mode() & os.ModeCharDevice) != 0 {
+			return "", nil
+		}
 	}
 
 	var indexList []string
-	scanner := bufio.NewScanner(cmd.InOrStdin())
+	scanner := bufio.NewScanner(in)
 	for scanner.Scan() {
-		indexList = append(indexList, scanner.Text())
+		if line := strings.TrimSpace(scanner.Text()); line != "" {
+			indexList = append(indexList, line)
+		}
 	}
 
-	return strings.Join(indexList, ",")
+	if err := scanner.Err(); err != nil {
+		return "", fmt.Errorf("at reading names from stdin: %w", err)
+	}
+
+	return strings.Join(indexList, ","), nil
 }
 
 func GetName(fileInfo os.FileInfo) string {

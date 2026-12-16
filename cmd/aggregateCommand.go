@@ -51,11 +51,15 @@ func addAggregateFlags(aggsCmd AggregateCmd) AggregateCmd {
 
 func runAggregateCmdFunc(es *elasticsearch.TypedClient) RunEFunc {
 	return func(cmd *cobra.Command, args []string) error {
-		ctx, cancelFunc := context.WithTimeout(context.Background(), 5*time.Second)
 		field, _ := cmd.Flags().GetString("field")
 		buckets, _ := cmd.Flags().GetBool("buckets")
 
-		index := ParseArgsIntoString(cmd, args)
+		index, err := ReadIndicesFromStdin(cmd, args)
+		if err != nil {
+			return fmt.Errorf("at reading the index names %w", err)
+		}
+
+		ctx, cancelFunc := context.WithTimeout(context.Background(), 5*time.Second)
 		defer cancelFunc()
 
 		aggs := map[string]types.Aggregations{field: {Terms: &types.TermsAggregation{Field: &field}}}

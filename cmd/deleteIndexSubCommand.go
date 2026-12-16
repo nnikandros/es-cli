@@ -29,7 +29,14 @@ func deleteIndexCmdFunc(es *elasticsearch.TypedClient) *cobra.Command {
 func runDeleteIndexCmdFunc(es *elasticsearch.TypedClient) RunEFunc {
 	return func(cmd *cobra.Command, args []string) error {
 
-		indexName := ParseArgsIntoString(cmd, args)
+		indexName, err := ReadIndicesFromStdin(cmd, args)
+		if err != nil {
+			return fmt.Errorf("at reading the index names %w", err)
+		}
+
+		if indexName == "" {
+			return fmt.Errorf("no index name provided")
+		}
 
 		ctx, cancel := context.WithTimeout(context.Background(), 6*time.Second)
 		defer cancel()

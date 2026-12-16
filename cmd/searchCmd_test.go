@@ -265,18 +265,11 @@ func TestBuildSearchRequest(t *testing.T) {
 		}
 	})
 
-	t.Run("id and filter are both kept", func(t *testing.T) {
+	// --id and --filter are mutually exclusive at the CLI level; if both reach the builder, the filter wins.
+	t.Run("filter takes precedence over id", func(t *testing.T) {
 		q := buildSearchRequest(SearchFlags{Id: []string{"1"}, Filter: true, FieldsTermsMap: terms}).Query
-		if q == nil || q.Bool == nil || len(q.Bool.Filter) != 2 {
-			t.Fatalf("expected bool filter with 2 clauses, got %+v", q)
-		}
-		var hasIds, hasTerm bool
-		for _, c := range q.Bool.Filter {
-			hasIds = hasIds || c.Ids != nil
-			hasTerm = hasTerm || c.Term != nil
-		}
-		if !hasIds || !hasTerm {
-			t.Errorf("expected both ids and term clauses, got %+v", q.Bool.Filter)
+		if q == nil || q.Bool == nil || len(q.Bool.Filter) != 1 || q.Bool.Filter[0].Term == nil || q.Ids != nil {
+			t.Errorf("expected only the term filter, got %+v", q)
 		}
 	})
 }

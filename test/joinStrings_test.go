@@ -1,31 +1,15 @@
 package test
 
 import (
+	"errors"
 	"reflect"
+	"strings"
 	"testing"
 
 	"escobra/cmd"
 
 	"github.com/spf13/cobra"
 )
-
-func TestParseArgsIntoString(t *testing.T) {
-	tests := []struct {
-		name string
-		args []string
-		want string
-	}{
-		{"many indices", []string{"first-index", "second-index", "third-*"}, "first-index,second-index,third-*"},
-		{"one index", []string{"first-index"}, "first-index"},
-	}
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			if got := cmd.ParseArgsIntoString(&cobra.Command{}, tt.args); got != tt.want {
-				t.Errorf("got %q, want %q", got, tt.want)
-			}
-		})
-	}
-}
 
 func TestReverse(t *testing.T) {
 	t.Run("ints", func(t *testing.T) {
@@ -53,6 +37,49 @@ func TestReverse(t *testing.T) {
 		cmd.Reverse(in)
 		if !reflect.DeepEqual(in, []int{3, 2, 1}) {
 			t.Errorf("input = %v", in)
+		}
+	})
+}
+
+type failingReader struct{}
+
+func (failingReader) Read([]byte) (int, error) { return 0, errors.New("boom") }
+
+func TestReadIndicesFromStdin(t *testing.T) {
+	t.Run("reads one name per line, skipping blanks", func(t *testing.T) {
+		c := &cobra.Command{}
+		c.SetIn(strings.NewReader("idx-1\n\n  idx-2  \nidx-3\n"))
+		got, err := cmd.ReadIndicesFromStdin(c, nil)
+		if err != nil {
+			t.Fatalf("unexpected error: %v", err)
+		}
+		if want := "idx-1,idx-2,idx-3"; got != want {
+			t.Errorf("got %q, want %q", got, want)
+		}
+	})
+
+	t.Run("positional args are rejected", func(t *testing.T) {
+		c := &cobra.Command{}
+		c.SetIn(strings.NewReader("from-stdin\n"))
+		if _, err := cmd.ReadIndicesFromStdin(c, []string{"from-args"}); err == nil {
+			t.Error("expected an error when positional args are given")
+		}
+	})
+
+	t.Run("empty stdin returns empty string", func(t *testing.T) {
+		c := &cobra.Command{}
+		c.SetIn(strings.NewReader(""))
+		got, err := cmd.ReadIndicesFromStdin(c, nil)
+		if err != nil || got != "" {
+			t.Errorf("got %q, %v", got, err)
+		}
+	})
+
+	t.Run("read error is returned", func(t *testing.T) {
+		c := &cobra.Command{}
+		c.SetIn(failingReader{})
+		if _, err := cmd.ReadIndicesFromStdin(c, nil); err == nil {
+			t.Error("expected an error from a failing reader")
 		}
 	})
 }

@@ -104,7 +104,10 @@ func runSearchCmdFunc(es *elasticsearch.TypedClient) RunEFunc {
 			return fmt.Errorf("at parsing flags %w", err)
 		}
 
-		indexName := ParseArgsIntoString(cmd, args)
+		indexName, err := ReadIndicesFromStdin(cmd, args)
+		if err != nil {
+			return fmt.Errorf("at reading the index names %w", err)
+		}
 
 		r, err := searchWithFlags(es, indexName, ParsedFlags)
 		if err != nil {
@@ -125,7 +128,7 @@ func searchWithFlags(es *elasticsearch.TypedClient, indexName string, flags Sear
 
 	r, err := buildQuery(es, indexName, flags).Do(ctx)
 	if err != nil {
-		return nil, fmt.Errorf("at doing search with buildQuery, %w", err)
+		return nil, fmt.Errorf("buildQuery(es,indexName,flags) at doing search with indexName %v, %w", indexName, err)
 	}
 
 	return r, nil
@@ -136,8 +139,6 @@ func buildQuery(es *elasticsearch.TypedClient, indexName string, flags SearchFla
 	return es.Search().Index(indexName).Request(buildSearchRequest(flags))
 }
 
-// buildSearchRequest is a pure function that translates the flags into a search request body
-// (query, sort, size, fields). It needs no client, so it can be unit tested directly.
 func buildSearchRequest(flags SearchFlags) *search.Request {
 	req := search.NewRequest()
 
@@ -156,13 +157,7 @@ func buildSearchRequest(flags SearchFlags) *search.Request {
 	idQuery := BuildIdQuery(flags.Id)
 
 	if flags.Filter {
-		// --id and --filter are combined (AND) in a single bool filter,
-		// so one does not override the other.
 		var queries []types.Query
-
-		if idQuery != nil {
-			queries = append(queries, *idQuery)
-		}
 
 		for _, i := range flags.FieldsTermsMap {
 			if q := BuildTermsQuery(i.Name, i.Value); q != nil {
