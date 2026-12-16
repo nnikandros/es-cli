@@ -72,6 +72,9 @@ func addSearchFlags(searchCmd SearchCmd, fileByte []byte) SearchCmd {
 
 	searchCmd.Flags().StringSlice("id", []string{}, "do a search based on elasticsearch internal _id. If you provide one id it will be a term search. If you provide more than one, it will be a terms search")
 
+	// --id searches by document _id, --filter searches by field terms: they cannot be combined.
+	searchCmd.MarkFlagsMutuallyExclusive("id", "filter")
+
 	err := yaml.Unmarshal(fileByte, &e)
 	if err != nil {
 		log.Fatal(err)
@@ -128,56 +131,59 @@ func searchWithFlags(es *elasticsearch.TypedClient, indexName string, flags Sear
 	return r, nil
 }
 
-// query builder
+// buildQuery attaches the request built from flags to the client.
 func buildQuery(es *elasticsearch.TypedClient, indexName string, flags SearchFlags) *search.Search {
-	sort := []types.SortCombinations{}
-	if len(flags.SortBy) > 0 {
+	return es.Search().Index(indexName).Request(buildSearchRequest(flags))
+}
 
-		for _, datetimeField := range flags.SortBy {
-			sort = append(sort, types.SortOptions{
-				SortOptions: map[string]types.FieldSort{
-					datetimeField: {
-						Order: &sortorder.Desc,
-					},
-				},
-			})
-		}
+// buildSearchRequest is a pure function that translates the flags into a search request body
+// (query, sort, size, fields). It needs no client, so it can be unit tested directly.
+func buildSearchRequest(flags SearchFlags) *search.Request {
+	req := search.NewRequest()
 
-	}
-	searchReq := es.Search().Index(indexName).Size(flags.Size).Sort(sort...)
+	size := flags.Size
+	req.Size = &size
 
-	if flags.Id != nil {
-		if q := BuildIdQuery(flags.Id); q != nil {
-			searchReq = searchReq.Query(q)
-		}
+	for _, datetimeField := range flags.SortBy {
+		order := sortorder.Desc
+		req.Sort = append(req.Sort, types.SortOptions{
+			SortOptions: map[string]types.FieldSort{
+				datetimeField: {Order: &order},
+			},
+		})
 	}
 
-	var queries []types.Query
+	idQuery := BuildIdQuery(flags.Id)
 
 	if flags.Filter {
+		// --id and --filter are combined (AND) in a single bool filter,
+		// so one does not override the other.
+		var queries []types.Query
+
+		if idQuery != nil {
+			queries = append(queries, *idQuery)
+		}
 
 		for _, i := range flags.FieldsTermsMap {
 			if q := BuildTermsQuery(i.Name, i.Value); q != nil {
 				queries = append(queries, *q)
 			}
-
 		}
 
-		q := BuildFilterAndQuery(queries)
-		searchReq = searchReq.Query(q)
-
+		req.Query = BuildFilterAndQuery(queries)
+	} else if idQuery != nil {
+		req.Query = idQuery
 	}
 
 	if len(flags.Fields) > 0 {
-
-		fields := make([]types.FieldAndFormat, 0, len(flags.Fields))
+		req.Fields = make([]types.FieldAndFormat, 0, len(flags.Fields))
 		for _, field := range flags.Fields {
-			fields = append(fields, types.FieldAndFormat{Field: field})
+			req.Fields = append(req.Fields, types.FieldAndFormat{Field: field})
 		}
-		searchReq = searchReq.Fields(fields...).Source_(false)
+		req.Source_ = false
 	}
 
-	return searchReq
+	return req
 }
 
 func processResponse(r *search.Response, flags SearchFlags, w io.Writer) error {
